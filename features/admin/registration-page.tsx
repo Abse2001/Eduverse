@@ -40,7 +40,7 @@ import { type OrganizationUserRole, useApp } from "@/lib/store"
 type RegistrationResponse = {
   result?: "membership" | "invite"
   inviteUrl?: string
-  emailStatus?: "sent" | "not_configured" | "not_required" | "failed"
+  emailStatus?: "sent" | "not_required" | "failed"
   emailError?: string | null
   previousTermsCount?: number
   error?: string

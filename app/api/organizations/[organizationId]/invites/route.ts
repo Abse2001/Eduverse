@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { sendOrganizationInviteEmail } from "@/lib/email/gmail"
+import { sendOrganizationInviteEmail } from "@/lib/email/supabase"
 import { requireRouteUser } from "@/lib/api/supabase-route"
 import { loadEnabledOrganizationFeatureSummaries } from "@/lib/features/organization-feature-summary"
 
@@ -79,7 +79,8 @@ export async function POST(request: Request, context: RouteContext) {
     organizationId,
   ).catch(() => [])
 
-  const inviteUrl = invite?.token ? getInviteUrl(request, invite.token) : null
+  const inviteToken = invite?.token
+  const inviteUrl = inviteToken ? getInviteUrl(request, inviteToken) : null
 
   if (!inviteUrl) {
     return NextResponse.json({
@@ -97,6 +98,7 @@ export async function POST(request: Request, context: RouteContext) {
     organizationName: organization?.name ?? "Eduverse",
     roleLabel: ROLE_LABELS[role],
     inviteUrl,
+    redirectTo: getInviteAuthRedirectUrl(request, inviteToken),
     features,
   })
 
@@ -118,4 +120,15 @@ function getInviteUrl(request: Request, token: string) {
 
   const requestUrl = new URL(request.url)
   return `${requestUrl.origin}/invite/${token}`
+}
+
+function getInviteAuthRedirectUrl(request: Request, token: string) {
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "")
+  const requestUrl = new URL(request.url)
+  const origin = configuredUrl ?? requestUrl.origin
+  const callbackUrl = new URL("/auth/callback", origin)
+
+  callbackUrl.searchParams.set("next", `/invite/${token}`)
+
+  return callbackUrl.toString()
 }
