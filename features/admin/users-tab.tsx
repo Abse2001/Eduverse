@@ -176,7 +176,7 @@ export function UsersTab() {
       result?: "membership" | "invite"
       inviteId?: string
       inviteUrl?: string
-      emailStatus?: "sent" | "not_configured" | "not_required" | "failed"
+      emailStatus?: "sent" | "not_required" | "failed"
       emailError?: string | null
       error?: string
     }
@@ -314,26 +314,9 @@ export function UsersTab() {
       return
     }
 
-    if (data.emailStatus === "not_configured") {
-      toast({
-        title: "Gmail is not configured",
-        description: data.inviteUrl
-          ? inviteCopySucceeded
-            ? "Set Gmail OAuth env vars to send invite emails automatically. The confirmation link was copied to your clipboard."
-            : "Set Gmail OAuth env vars to send invite emails automatically. Confirmation link is ready."
-          : "Set Gmail OAuth env vars to send invite emails automatically.",
-        variant: "destructive",
-        action:
-          data.inviteUrl && !inviteCopySucceeded
-            ? getInviteToastAction(data.inviteUrl)
-            : undefined,
-      })
-      return
-    }
-
     if (data.emailStatus === "failed") {
       toast({
-        title: "Gmail failed to send",
+        title: "Supabase email failed",
         description: data.inviteUrl
           ? inviteCopySucceeded
             ? `${data.emailError ?? "The invite email could not be sent."} The confirmation link was copied to your clipboard.`
