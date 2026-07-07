@@ -55,6 +55,9 @@ export async function sendOrganizationInviteEmail({
       : "create_user_and_join_organization",
     organization_name: organizationName,
     organization_role_label: roleLabel,
+    action_url: inviteUrl,
+    app_invite_url: inviteUrl,
+    invite_url: inviteUrl,
     organization_invite_url: inviteUrl,
     join_url: inviteUrl,
     features: features.map((feature) => ({

@@ -36,6 +36,17 @@ import { cn } from "@/lib/utils"
 
 type AuthMode = "sign-in" | "sign-up" | "reset-password"
 
+function getInviteTokenFromPath(path: string) {
+  const match = /^\/invite\/([^/?#]+)/.exec(path)
+  if (!match) return null
+
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return match[1]
+  }
+}
+
 export default function AuthPage() {
   return (
     <Suspense fallback={<AuthLoading message="Loading auth..." />}>
@@ -287,6 +298,64 @@ function AuthPageContent() {
     startTransition(async () => {
       const supabase = createClient()
       const submittedEmail = signUpEmail.trim()
+      const nextPath = getNextPath()
+      const inviteToken = getInviteTokenFromPath(nextPath)
+
+      if (inviteToken) {
+        const response = await fetch("/api/auth/invite-sign-up", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            displayName: displayName.trim(),
+            email: submittedEmail,
+            inviteToken,
+            password: signUpPassword,
+          }),
+        })
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string
+        } | null
+
+        if (!response.ok) {
+          toast({
+            title: "Account setup failed",
+            description:
+              payload?.error ??
+              "Could not create your account from this invitation.",
+            variant: "destructive",
+          })
+          return
+        }
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: submittedEmail,
+          password: signUpPassword,
+        })
+
+        if (signInError) {
+          toast({
+            title: "Account created",
+            description:
+              "Your account was created, but automatic sign-in failed. Sign in to accept the invitation.",
+            variant: "destructive",
+          })
+          setMode("sign-in")
+          setSignInEmail(submittedEmail)
+          return
+        }
+
+        toast({
+          title: "Account created",
+          description: "Opening your invitation.",
+        })
+        setFeedback("Account created. Opening your invitation...")
+        router.replace(nextPath)
+        router.refresh()
+        return
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: submittedEmail,
         password: signUpPassword,
@@ -316,7 +385,7 @@ function AuthPageContent() {
 
       if (data.session) {
         setFeedback("Account created. Opening your organization hub...")
-        router.replace(getNextPath())
+        router.replace(nextPath)
         router.refresh()
         return
       }
